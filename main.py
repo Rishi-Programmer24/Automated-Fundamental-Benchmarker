@@ -7,14 +7,14 @@ import matplotlib.ticker as mtick
 from pathlib import Path
 from typing import Dict, Tuple, List, Optional, Union
 
-# --- Configuration & Model Governance ---
+# Configuration
 CONFIG = {
     "years_to_analyse": 5,
     "img_dpi": 150,
     "save_dir": "outputs"
 }
 
-# Standardised Risk Thresholds
+#standardised Risk Thresholds
 THRESHOLDS = {
     "debt_to_equity_high": 2.0,
     "roe_target": 0.15,
@@ -62,7 +62,6 @@ def calculate_ratios_time_series(bs: pd.DataFrame, inc: pd.DataFrame) -> pd.Data
     Calculates ratios using Average Equity/Assets where possible to match 
     flow (Income) with average stock (Balance Sheet).
     """
-    # Strict alignment
     common_dates = bs.columns.intersection(inc.columns)
     if len(common_dates) == 0:
         raise ValueError("Balance Sheet and Income Statement have no matching dates.")
@@ -91,7 +90,7 @@ def calculate_ratios_time_series(bs: pd.DataFrame, inc: pd.DataFrame) -> pd.Data
         curr_liab = get_val(bs_col, "Current Liabilities")
         net_income = get_val(inc_col, "Net Income")
 
-        # --- Average Stock Calculation ---
+        #average Stock 
         avg_equity = tot_equity 
         avg_assets = tot_assets 
         
@@ -106,7 +105,7 @@ def calculate_ratios_time_series(bs: pd.DataFrame, inc: pd.DataFrame) -> pd.Data
             if pd.notna(prev_assets) and pd.notna(tot_assets):
                 avg_assets = (prev_assets + tot_assets) / 2
 
-        # --- Ratio Logic ---
+        # Ratio studff
         row: Dict[str, Union[pd.Timestamp, float]] = {"Date": date}  # type: ignore
         
         if pd.notna(curr_assets) and pd.notna(curr_liab) and curr_liab != 0:
@@ -141,12 +140,12 @@ def calculate_ratios_time_series(bs: pd.DataFrame, inc: pd.DataFrame) -> pd.Data
 
 def generate_summary_stats(data_dict: Dict[str, pd.DataFrame]):
     """
-    Creates a summary table and prints it without mutating global state.
+    Creates a summary table and prints it 
     """
     summary_rows = []
     
     for ticker, df in data_dict.items():
-        # Correct Date-aware slicing
+        # Correct date-aware slicing
         recent = slice_history(df, CONFIG["years_to_analyse"])
         
         row = {
@@ -160,7 +159,7 @@ def generate_summary_stats(data_dict: Dict[str, pd.DataFrame]):
         
     summary_df = pd.DataFrame(summary_rows).set_index("Ticker")
     
-    # Save raw numeric data
+    # Save 
     out_dir = Path(CONFIG["save_dir"])
     out_dir.mkdir(exist_ok=True)
     summary_df.to_csv(out_dir / "summary_stats.csv")
@@ -213,7 +212,7 @@ def plot_trend_comparison(data_dict: Dict[str, pd.DataFrame]):
         elif metric == "Current Ratio":
             ax.axhline(THRESHOLDS["current_ratio_min"], color='red', ls=':', label="Min Liq (1.0x)")
 
-        # 2. Plot Lines
+        #plot Lines
         for ticker, df in data_dict.items():
             # Correct Date-aware slicing
             df_slice = slice_history(df, CONFIG["years_to_analyse"])
@@ -222,7 +221,6 @@ def plot_trend_comparison(data_dict: Dict[str, pd.DataFrame]):
             if not valid_data.empty:
                 ax.plot(valid_data.index, valid_data, marker='o', label=ticker, linewidth=2)
 
-        # 3. Formatting
         ax.set_title(title)
         ax.grid(True, alpha=0.3)
         ax.xaxis.set_major_locator(mdates.YearLocator())
@@ -231,7 +229,6 @@ def plot_trend_comparison(data_dict: Dict[str, pd.DataFrame]):
         if is_percent:
             ax.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
 
-        # Legend Outside
         handles, labels = ax.get_legend_handles_labels()
         by_label = dict(zip(labels, handles))
         ax.legend(by_label.values(), by_label.keys(), 
